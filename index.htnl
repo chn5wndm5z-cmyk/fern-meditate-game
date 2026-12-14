@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Луг и два песика</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #a8d5ba 0%, #6ba368 40%, #3e6b3e 100%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    h1 { font-size: 20px; font-weight: 600; margin-bottom: 8px; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    .subtitle { font-size: 13px; opacity: 0.85; margin-bottom: 16px; text-align: center; }
+
+    .meadow {
+      width: 100%;
+      max-width: 420px;
+      height: 280px;
+      background: radial-gradient(circle at 50% 80%, #7fbf6a 0%, #5a9a4a 60%, #3e7a36 100%);
+      border-radius: 24px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      margin-bottom: 16px;
+    }
+
+    /* Цветы */
+    .flower {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+      transition: transform 0.3s ease, opacity 0.4s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+    }
+    .flower.watered {
+      transform: scale(1.25);
+      filter: drop-shadow(0 0 10px rgba(255, 255, 150, 0.8));
+    }
+    .flower.fade {
+      opacity: 0.5;
+    }
+
+    /* Псы */
+    .dog {
+      position: absolute;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .dog .emoji {
+      font-size: 46px;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));
+      transition: transform 0.2s;
+    }
+    .dog:active .emoji { transform: scale(0.92); }
+    .dog .label {
+      font-size: 11px;
+      background: rgba(0,0,0,0.35);
+      padding: 2px 6px;
+      border-radius: 8px;
+      margin-top: 2px;
+      backdrop-filter: blur(4px);
+    }
+
+    .dob { left: 20%; top: 55%; }
+    .corgi { right: 18%; top: 62%; }
+
+    /* Реплика пса */
+    .speech {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.92);
+      color: #2c4a2c;
+      padding: 8px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      max-width: 85%;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .speech.show { opacity: 1; }
+
+    /* Панель выбора */
+    .choice-panel {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      padding: 16px;
+      text-align: center;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .choice-panel .prompt {
+      font-size: 14px;
+      margin-bottom: 12px;
+      opacity: 0.9;
+    }
+    .choices {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .choice-btn {
+      background: rgba(255,255,255,0.9);
+      color: #2c4a2c;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .choice-btn:active { transform: scale(0.95); }
+
+    .status {
+      margin-top: 12px;
+      font-size: 12px;
+      opacity: 0.75;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌿 Луг и два песика</h1>
+  <div class="subtitle">Касайся цветов и псов. Выбирай, что сделать. Никакой спешки.</div>
+
+  <div class="meadow" id="meadow">
+    <div class="speech" id="speech"></div>
+
+    <!-- Цветы -->
+    <div class="flower" style="left:12%; top:25%;" data-id="f1">🌼</div>
+    <div class="flower" style="left:44%; top:18%;" data-id="f2">🌷</div>
+    <div class="flower" style="left:72%; top:22%;" data-id="f3">🌻</div>
+    <div class="flower" style="left:58%; top:42%;" data-id="f4">🌸</div>
+    <div class="flower" style="left:28%; top:38%;" data-id="f5">🌺</div>
+
+    <!-- Псы -->
+    <div class="dog dob" data-dog="dob">
+      <div class="emoji">🐕‍🦺</div>
+      <div class="label">Доберман</div>
+    </div>
+    <div class="dog corgi" data-dog="corgi">
+      <div class="emoji">🐕</div>
+      <div class="label">Корги</div>
+    </div>
+  </div>
+
+  <div class="choice-panel" id="choicePanel">
+    <div class="prompt" id="prompt">Нажми на цветок или на пса</div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <div class="status" id="status">Полито цветов: 0 · Доберман: 0 · Корги: 0</div>
+
+  <script>
+    // Инициализация Telegram WebApp
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const meadow = document.getElementById('meadow');
+    const speech = document.getElementById('speech');
+    const promptEl = document.getElementById('prompt');
+    const choicesEl = document.getElementById('choices');
+    const statusEl = document.getElementById('status');
+
+    let state = {
+      watered: 0,
+      dobTouched: 0,
+      corgiTouched: 0
+    };
+
+    function showSpeech(text) {
+      speech.textContent = text;
+      speech.classList.add('show');
+      clearTimeout(showSpeech.timer);
+      showSpeech.timer = setTimeout(() => speech.classList.remove('show'), 2200);
+    }
+
+    function updateStatus() {
+      statusEl.textContent = `Полито цветов: ${state.watered} · Доберман: ${state.dobTouched} · Корги: ${state.corgiTouched}`;
+    }
+
+    function clearChoices() {
+      choicesEl.innerHTML = '';
+    }
+
+    function addChoice(label, action) {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = label;
+      btn.onclick = () => {
+        action();
+        clearChoices();
+        promptEl.textContent = 'Нажми на цветок или на пса';
+      };
+      choicesEl.appendChild(btn);
+    }
+
+    // Обработка касания цветов
+    document.querySelectorAll('.flower').forEach(flower => {
+      flower.addEventListener('click', () => {
+        promptEl.textContent = 'Что сделать с цветком?';
+        clearChoices();
+        addChoice('💧 Полить', () => {
+          flower.classList.add('watered');
+          state.watered++;
+          updateStatus();
+          showSpeech('Цветок раскрылся! 🌼');
+        });
+        addChoice('👀 Оставить', () => {
+          showSpeech('Ты просто смотришь на цветок.');
+        });
+      });
+    });
+
+    // Обработка касания псов
+    document.querySelectorAll('.dog').forEach(dog => {
+      dog.addEventListener('click', () => {
+        const type = dog.dataset.dog;
+        const name = type === 'dob' ? 'Доберман' : 'Корги';
+        promptEl.textContent = `Что сделать с ${name.toLowerCase()}ом?`;
+        clearChoices();
+
+        if (type === 'dob') {
+          addChoice('🤚 Погладить', () => {
+            state.dobTouched++;
+            updateStatus();
+            showSpeech('Доберман спокойно смотрит на тебя.');
+          });
+          addChoice('🎾 Играть', () => {
+            state.dobTouched++;
+            updateStatus();
+            showSpeech('Доберман приносит палку.');
+          });
+        } else {
+          addChoice('🤚 Погладить', () => {
+            state.corgiTouched++;
+            updateStatus();
+            showSpeech('Корги радостно виляет хвостом!');
+          });
+          addChoice('🎾 Играть', () => {
+            state.corgiTouched++;
+            updateStatus();
+            showSpeech('Корги бегает кругами от радости!');
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
